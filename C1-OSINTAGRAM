@@ -1,0 +1,30 @@
+ def advanced_lookup(self, username: str, use_web_fallback=True) -> Dict[str, Any]:
+        if self._last_user_private:
+            return {}
+        url = "https://i.instagram.com/api/v1/users/lookup/"
+        headers = {
+            "User-Agent": random.choice(USER_AGENTS),
+            "X-IG-App-ID": "124024574287414",
+            "X-IG-Device-ID": self.device_id,
+            "X-IG-Android-ID": self.android_id,
+            "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+            "Accept-Language": "en-US",
+        }
+        payload = dumps({"q": username, "skip_recovery": "1"}, separators=(",", ":"))
+        signed_payload = f"SIGNATURE.{quote_plus(payload)}"
+        data = f"signed_body={signed_payload}"
+        for attempt in range(3):
+            try:
+                r = self.s.post(url, headers=headers, data=data, timeout=15)
+                if r.status_code == 200:
+                    return r.json()
+                if r.status_code == 429:
+                    wait = (2 ** attempt) * 5 + random.uniform(1, 3)
+                    time.sleep(wait)
+                    continue
+                break
+            except:
+                time.sleep(random.uniform(2, 4))
+        if use_web_fallback:
+            return self._web_lookup(username)
+        return {}
